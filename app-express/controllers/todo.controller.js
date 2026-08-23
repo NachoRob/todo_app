@@ -1,11 +1,24 @@
 import * as todoModel from "../models/todo.model.js";
+import { getDatabaseError } from "../errors/database.error.js";
 
 export async function read(req, res) {
+  const { limit = 5, order = "ASC", page = 1 } = req.query;
+
+  const normalizedOrder = order.toUpperCase();
+  const isPageValid = Number.isInteger(Number(page)) && Number(page) > 0;
+
+  if (!isPageValid) {
+    return res.status(500).json({ message: "Invalid page number, number" });
+  }
   try {
-    const todos = await todoModel.findAll();
+    const todos = await todoModel.findAll({ limit, normalizedOrder, page });
     return res.json(todos);
   } catch (error) {
     console.log(error);
+    if (error.code) {
+      const { code, message } = getDatabaseError(error.code);
+      return res.status(500).json({ message });
+    }
     return res.status(500).json({ message: "Internal server error" });
   }
 }
